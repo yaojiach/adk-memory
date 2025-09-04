@@ -1,0 +1,83 @@
+services:
+  adk-memory-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: adk-memory:latest
+    container_name: adk-memory-web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-us-central1}
+      GOOGLE_GENAI_USE_VERTEXAI: "TRUE"
+      APP_NAME: ${APP_NAME}
+      DEFAULT_USER_ID: ${DEFAULT_USER_ID}
+      AGENT_ENGINE_ID: ${AGENT_ENGINE_ID}
+      PYTHONPATH: /app
+    volumes:
+      - ./agents:/app/agents
+      - ./logs:/app/logs
+    command:
+      [
+        "adk",
+        "web",
+        "agents",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--memory_service_uri",
+        "agentengine://${AGENT_ENGINE_ID}",
+        "--session_service_uri",
+        "agentengine://${AGENT_ENGINE_ID}",
+      ]
+    networks:
+      - adk-network
+
+  adk-memory-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: adk-memory:latest
+    container_name: adk-memory-web
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    environment:
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-us-central1}
+      GOOGLE_GENAI_USE_VERTEXAI: "TRUE"
+      APP_NAME: ${APP_NAME}
+      DEFAULT_USER_ID: ${DEFAULT_USER_ID}
+      AGENT_ENGINE_ID: ${AGENT_ENGINE_ID}
+      PYTHONPATH: /app
+
+    volumes:
+      - ./agents:/app/agents
+      - ./logs:/app/logs
+    command:
+      [
+        "adk",
+        "api_server",
+        "agents",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--memory_service_uri",
+        "agentengine://${AGENT_ENGINE_ID}",
+        "--session_service_uri",
+        "agentengine://${AGENT_ENGINE_ID}",
+      ]
+    networks:
+      - adk-network
+
+networks:
+  adk-network:
+    driver: bridge
